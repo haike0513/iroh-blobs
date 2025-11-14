@@ -19,7 +19,7 @@ use super::Store;
 use crate::{
     protocol::{GetManyRequest, GetRequest},
     util::{
-        connection_pool::ConnectionPool,
+        connection_pool::{self, ConnectionPool},
         sink::{Drain, IrpcSenderRefSink, Sink, TokioMpscSenderSink},
     },
     BlobFormat, Hash, HashAndFormat,
@@ -68,6 +68,19 @@ impl DownloaderActor {
         Self {
             store,
             pool: ConnectionPool::new(endpoint, crate::ALPN, Default::default()),
+            tasks: JoinSet::new(),
+            running: HashSet::new(),
+        }
+    }
+
+    fn new_with_options(
+        store: Store,
+        endpoint: Endpoint,
+        options: connection_pool::Options,
+    ) -> Self {
+        Self {
+            store,
+            pool: ConnectionPool::new(endpoint, crate::ALPN, options),
             tasks: JoinSet::new(),
             running: HashSet::new(),
         }
@@ -341,6 +354,17 @@ impl Downloader {
     pub fn new(store: &Store, endpoint: &Endpoint) -> Self {
         let (tx, rx) = tokio::sync::mpsc::channel::<SwarmMsg>(32);
         let actor = DownloaderActor::new(store.clone(), endpoint.clone());
+        n0_future::task::spawn(actor.run(rx));
+        Self { client: tx.into() }
+    }
+
+    pub fn new_with_options(
+        store: &Store,
+        endpoint: &Endpoint,
+        options: connection_pool::Options,
+    ) -> Self {
+        let (tx, rx) = tokio::sync::mpsc::channel::<SwarmMsg>(32);
+        let actor = DownloaderActor::new_with_options(store.clone(), endpoint.clone(), options);
         n0_future::task::spawn(actor.run(rx));
         Self { client: tx.into() }
     }
