@@ -58,7 +58,7 @@ async fn main() -> anyhow::Result<()> {
 
             // For receiving files, we create a "downloader" that allows us to fetch files
             // from other nodes via iroh connections
-            let downloader = store.downloader(&endpoint);
+            let downloader = store.downloader(&endpoint, Default::default());
 
             println!("Starting download.");
 

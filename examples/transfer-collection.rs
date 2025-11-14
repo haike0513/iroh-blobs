@@ -96,7 +96,7 @@ impl Node {
         let req = HashAndFormat::hash_seq(hash);
         let addrs = Shuffled::new(vec![provider.id]);
         self.store
-            .downloader(self.router.endpoint())
+            .downloader(self.router.endpoint(), Default::default())
             .download(req, addrs)
             .await?;
         Ok(())

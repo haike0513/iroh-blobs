@@ -29,7 +29,7 @@ pub mod downloader;
 pub mod proto;
 pub mod remote;
 pub mod tags;
-use crate::{api::proto::WaitIdleRequest, provider::events::ProgressError};
+use crate::{api::proto::WaitIdleRequest, provider::events::ProgressError, util::connection_pool};
 pub use crate::{store::util::Tag, util::temp_tag::TempTag};
 
 pub(crate) type ApiClient = irpc::Client<proto::Request>;
@@ -294,8 +294,12 @@ impl Store {
     /// Unlike the other APIs, this creates an object that has internal state,
     /// so don't create it ad hoc but store it somewhere if you need it multiple
     /// times.
-    pub fn downloader(&self, endpoint: &Endpoint) -> downloader::Downloader {
-        downloader::Downloader::new(self, endpoint)
+    pub fn downloader(
+        &self,
+        endpoint: &Endpoint,
+        options: connection_pool::Options,
+    ) -> downloader::Downloader {
+        downloader::Downloader::new(self, endpoint, options)
     }
 
     /// Connect to a remote store as a rpc client.

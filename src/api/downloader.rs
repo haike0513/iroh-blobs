@@ -19,7 +19,7 @@ use super::Store;
 use crate::{
     protocol::{GetManyRequest, GetRequest},
     util::{
-        connection_pool::ConnectionPool,
+        connection_pool::{self, ConnectionPool},
         sink::{Drain, IrpcSenderRefSink, Sink, TokioMpscSenderSink},
     },
     BlobFormat, Hash, HashAndFormat,
@@ -64,7 +64,7 @@ pub enum DownloadProgressItem {
 }
 
 impl DownloaderActor {
-    fn new(store: Store, endpoint: Endpoint) -> Self {
+    fn new(store: Store, endpoint: Endpoint, options: connection_pool::Options) -> Self {
         Self {
             store,
             pool: ConnectionPool::new(endpoint, crate::ALPN, Default::default()),
@@ -338,9 +338,9 @@ impl IntoFuture for DownloadProgress {
 }
 
 impl Downloader {
-    pub fn new(store: &Store, endpoint: &Endpoint) -> Self {
+    pub fn new(store: &Store, endpoint: &Endpoint, options: connection_pool::Options) -> Self {
         let (tx, rx) = tokio::sync::mpsc::channel::<SwarmMsg>(32);
-        let actor = DownloaderActor::new(store.clone(), endpoint.clone());
+        let actor = DownloaderActor::new(store.clone(), endpoint.clone(), options);
         n0_future::task::spawn(actor.run(rx));
         Self { client: tx.into() }
     }
@@ -551,7 +551,7 @@ mod tests {
         let node1_id = node1_addr.id;
         let node2_addr = r2.endpoint().addr();
         let node2_id = node2_addr.id;
-        let swarm = Downloader::new(&store3, r3.endpoint());
+        let swarm = Downloader::new(&store3, r3.endpoint(), Default::default());
         sp3.add_endpoint_info(node1_addr.clone());
         sp3.add_endpoint_info(node2_addr.clone());
         let request = GetManyRequest::builder()
@@ -588,7 +588,7 @@ mod tests {
         let node1_id = node1_addr.id;
         let node2_addr = r2.endpoint().addr();
         let node2_id = node2_addr.id;
-        let swarm = Downloader::new(&store3, r3.endpoint());
+        let swarm = Downloader::new(&store3, r3.endpoint(), Default::default());
         sp3.add_endpoint_info(node1_addr.clone());
         sp3.add_endpoint_info(node2_addr.clone());
         let request = GetRequest::builder()
@@ -655,7 +655,7 @@ mod tests {
         let node1_id = node1_addr.id;
         let node2_addr = r2.endpoint().addr();
         let node2_id = node2_addr.id;
-        let swarm = Downloader::new(&store3, r3.endpoint());
+        let swarm = Downloader::new(&store3, r3.endpoint(), Default::default());
         sp3.add_endpoint_info(node1_addr.clone());
         sp3.add_endpoint_info(node2_addr.clone());
         let request = GetRequest::all(root.hash);

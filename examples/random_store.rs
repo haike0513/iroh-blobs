@@ -270,7 +270,7 @@ async fn request(args: RequestArgs) -> anyhow::Result<()> {
         .discovery(sp.clone())
         .bind()
         .await?;
-    let downloader = store.downloader(&endpoint);
+    let downloader = store.downloader(&endpoint, Default::default());
     for ticket in &args.nodes {
         sp.add_endpoint_info(ticket.endpoint_addr().clone());
     }
